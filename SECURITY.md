@@ -4,23 +4,12 @@
 
 Please **do not** open a public GitHub Issue for security-sensitive reports. Instead, use [GitHub's private vulnerability reporting](https://github.com/akash-network/console-air/security/advisories/new) so we can triage and patch before disclosure.
 
-For non-sensitive dependency advisories, you can either open a regular issue or let the automated audit (below) pick it up.
+This fork does not run an automated `npm audit` workflow. To check dependencies locally, run
+`npm audit --audit-level=high` from the repo root.
 
-## Automated dependency audit
+## Severity threshold: high and critical only
 
-`.github/workflows/security-audit.yml` runs `npm audit --audit-level=high` on three triggers:
-
-- **Nightly** at 06:00 UTC.
-- **On every pull request** targeting `main`. The check fails (blocking merge) if the PR introduces a new high or critical advisory.
-- **On manual dispatch** via the Actions tab.
-
-When a high or critical advisory is found on a scheduled or manual run, the workflow opens — or updates — a single tracking issue identified by an HTML marker comment, so nightly runs don't spam. When `npm audit` is clean again, the tracker is auto-closed with a ✅ comment.
-
-The job summary always includes a Markdown table of high+critical findings with advisory links and fix availability, rendered by `.github/workflows/scripts/audit-summary.mjs`.
-
-## Severity gate: high and critical only
-
-The audit gate is set to `--audit-level=high`. **Moderate and low findings are intentionally ignored** for alerting purposes; they still appear in `npm audit` output but don't trigger PR failures or tracker issues.
+Only high and critical findings are treated as actionable. **Moderate and low findings are intentionally ignored**; they still appear in `npm audit` output.
 
 ### Accepted low-severity residuals
 
@@ -33,7 +22,7 @@ A subset of low-severity advisories cannot be eliminated upstream without droppi
 | `@cosmsnap/snapper`, `@keplr-wallet/{common,cosmos,crypto}`, `@chain-registry/keplr` | Same. The "fix" npm suggests is downgrading `@cosmos-kit/keplr` to `0.32.x`, which removes current wallet integration. |
 | `@cosmos-kit/{core,react,react-lite,cosmos-extension-metamask,cosmostation-extension,keplr,keplr-extension,keplr-mobile,walletconnect}` | All transitively flagged via the chain above. |
 
-If any of these escalates to **high** or **critical** in the future, the audit gate will catch it and the tracking issue will reopen automatically.
+If any of these escalates to **high** or **critical** in the future, `npm audit --audit-level=high` will report it.
 
 ## Supply-chain hardening
 
