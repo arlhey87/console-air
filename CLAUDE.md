@@ -7,6 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Self-custody (AEP-84) fork of Akash Console: a self-hostable crypto-wallet UI for deploying on the
 Akash Network. The user signs every transaction with their own wallet; there is **no managed backend
 holding keys**. The only app is `apps/deploy-web` (there is **no `apps/api`** — see "Architecture").
+The fork deliberately strips managed/custodial features (Auth0, custodial wallet popup, user-accounts
+backend, alerts, API keys, Git OAuth deploy); authentication is wallet-only. Don't reintroduce them
+when porting upstream changes.
 
 ## Commands
 
@@ -84,6 +87,9 @@ server-side code through Next API routes and middleware, so most modules must wo
   is disabled (`unoptimized: true`) since the optimizer can't resolve local `public/` images. The
   build is `output: "standalone"`; `deploy/` (Dockerfile, k8s manifests) and `docs/` hold the
   container/reverse-proxy setup.
+  `run_docker.local.sh` builds the image and runs it on :8080 (via WSL docker); `deploy/publish-gar.sh
+  <VERSION>` builds, pushes to GAR and rolls out on GKE (`DRY_RUN=1` only checks gcloud/kube context/
+  manifest), reading its target from the gitignored `deploy/deploy.env` (see `deploy.env.example`).
 
 ### Workspace packages (`packages/`)
 
@@ -97,7 +103,7 @@ Shared libraries consumed by the app (all `@akashnetwork/*`, referenced as `*` v
 - `react-query-sdk` / `react-query-proxy` — generated TanStack Query hooks over the OpenAPI surface.
 - `network-store` — browser storage abstraction. `env-loader` — env var loading + schema.
   `logging` — `LoggerService`. `ui` — shared component library. `dev-config` — shared tsconfig /
-  eslint / build config.
+  eslint / build config. `releaser` is excluded from the npm workspaces (own lockfile).
 
 ### Path aliases
 
@@ -130,6 +136,14 @@ conventional-commit type (`feat|fix|chore|docs|ci|refactor|test|perf|style|build
 `.npmrc` sets `save-exact=true` (lockstep, exact versions — no `^`/`~`) and `legacy-peer-deps=true`.
 Pin exact versions for any new dependency. `engines` requires Node >= 20, npm >= 10; the repo
 pins `npm@11.11.0` via `packageManager`.
+
+Install packages from the root with the workspace flag: `npm i -w ./apps/deploy-web <pkg>@<version>`.
+If CI fails with `Missing: <pkg> from lock file` (a pruned Linux-only optional dep such as a
+rolldown/sharp variant), run `npm run deps:relock` and commit the lockfile — only then, since it
+produces a large diff.
+
+CI (`.github/workflows/unit-tests.yml`) runs `npm run test -w ./packages --if-present`,
+`test:unit` and `type-check` for `apps/deploy-web`; run those before pushing.
 
 ## Tests
 
