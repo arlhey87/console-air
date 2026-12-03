@@ -76,3 +76,6 @@ docs/logs/
 
 # Local-only docs (transcripts, diagnostics, environment notes)
 docs/private/
+
+# Local scratch (screenshots, notes)
+misc/
